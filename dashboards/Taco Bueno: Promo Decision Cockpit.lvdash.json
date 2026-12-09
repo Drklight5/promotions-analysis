@@ -247,7 +247,7 @@
     },
     {
       "name": "channel_traffic_light",
-      "displayName": "Channel x Period Screening (descriptivo)",
+      "displayName": "Channel x Period Screening (descriptive)",
       "queryLines": [
         "SELECT `canal_grupo`, `periodo_prov`,\n",
         "SUM(`venta_neta`) AS venta_neta,\n",
@@ -264,7 +264,7 @@
     },
     {
       "name": "store_traffic_light",
-      "displayName": "Store Screening (descriptivo, full window)",
+      "displayName": "Store Screening (descriptive, full window)",
       "queryLines": [
         "SELECT `store_id`,\n",
         "SUM(`venta_neta`) AS venta_neta,\n",
@@ -278,6 +278,28 @@
         "GROUP BY `store_id`\n",
         "HAVING SUM(`monto_desc_total`) >= 1000\n",
         "ORDER BY sales_per_discount DESC"
+      ]
+    },
+    {
+      "name": "retorno",
+      "displayName": "Model: Segment Return",
+      "queryLines": [
+        "SELECT *, CASE semaforo WHEN 'paga' THEN '🟢 Pays back' WHEN 'regala' THEN '🔴 Gives away margin' ELSE '⚪ No evidence' END AS verdict\n",
+        "FROM tacobueno.ml.retorno_segmento"
+      ]
+    },
+    {
+      "name": "plan",
+      "displayName": "Model: Reallocation Plan",
+      "queryLines": [
+        "SELECT * FROM tacobueno.ml.plan_asignacion WHERE NOT usa_neutral"
+      ]
+    },
+    {
+      "name": "escenarios",
+      "displayName": "Model: Scenarios",
+      "queryLines": [
+        "SELECT * FROM tacobueno.ml.escenarios"
       ]
     }
   ],
@@ -451,8 +473,8 @@
             "name": "ov_title",
             "multilineTextboxSpec": {
               "lines": [
-                "## Taco Bueno — Promo Performance (v1 DRAFT)\n",
-                "Unpublished working draft. Data: gold MVs, 115 stores, Jan 2025 – Sep 2026. Efficiency widgets exclude delivery_terceros and desconocido (tiny spend distorts $/$1). Verdict thresholds (Pays ≥ $30, Gives away < $15 per $1 of discount) are descriptive placeholders until the causal uplift model lands."
+                "## Taco Bueno — Promo Performance\n",
+                "Data: gold MVs + FE_lag7 model, 115 stores, Jan 2025 – Sep 2026. Efficiency widgets exclude delivery_terceros and desconocido (tiny spend distorts $/$1). Screening verdicts are descriptive — see the Model page for causal estimates and reallocation scenarios."
               ]
             }
           },
@@ -1423,8 +1445,8 @@
             "name": "ef_title",
             "multilineTextboxSpec": {
               "lines": [
-                "## Efficiency & Screening (descriptivo)\n",
-                "$/$1 = net sales per discount dollar — descriptive ratio; promo tickets skew high-intent, so treat as screening, not causal verdict. Thresholds are placeholders pending Phase 2b uplift modeling. Store table requires ≥ $1,000 lifetime discount spend; it is full-window and ignores the global Period/Channel filters."
+                "## Efficiency & Screening (descriptive)\n",
+                "$/$1 = net sales per discount dollar — descriptive ratio; promo tickets skew high-intent, so treat as screening, not causal verdict. For causal estimates see the Model page. Store table requires ≥ $1,000 lifetime discount spend; it is full-window and ignores the global Period/Channel filters."
               ]
             }
           },
@@ -1548,7 +1570,7 @@
               "version": 2,
               "widgetType": "table",
               "frame": {
-                "title": "Screening (descriptivo) — channel × period",
+                "title": "Screening (descriptive) — channel × period",
                 "showTitle": true
               },
               "encodings": {
@@ -1654,7 +1676,7 @@
               "version": 2,
               "widgetType": "table",
               "frame": {
-                "title": "Screening (descriptivo) — by store (full window)",
+                "title": "Screening (descriptive) — by store (full window)",
                 "showTitle": true
               },
               "encodings": {
@@ -1708,6 +1730,578 @@
             "y": 10,
             "width": 12,
             "height": 8
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "model",
+      "displayName": "Model",
+      "layout": [
+        {
+          "widget": {
+            "name": "model_title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Model — Segment Returns & Discount Reallocation\n",
+                "Return per discount dollar by channel × daypart × store profile (FE_lag7, 95% CI). Channel and Profile filters drive the segment table; the Scenario filter drives the counters and the plan table."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "model_canal_filter",
+            "queries": [
+              {
+                "name": "canal_retorno",
+                "query": {
+                  "datasetName": "retorno",
+                  "fields": [
+                    {
+                      "name": "canal",
+                      "expression": "`canal`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "frame": {
+                "title": "Channel",
+                "showTitle": true
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "canal",
+                    "queryName": "canal_retorno"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "model_perfil_filter",
+            "queries": [
+              {
+                "name": "perfil_retorno",
+                "query": {
+                  "datasetName": "retorno",
+                  "fields": [
+                    {
+                      "name": "perfil",
+                      "expression": "`perfil`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "frame": {
+                "title": "Profile",
+                "showTitle": true
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "perfil",
+                    "queryName": "perfil_retorno"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "model_scenario_filter",
+            "queries": [
+              {
+                "name": "scenario_escenarios",
+                "query": {
+                  "datasetName": "escenarios",
+                  "fields": [
+                    {
+                      "name": "escenario",
+                      "expression": "`escenario`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "scenario_plan",
+                "query": {
+                  "datasetName": "plan",
+                  "fields": [
+                    {
+                      "name": "escenario",
+                      "expression": "`escenario`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-single-select",
+              "frame": {
+                "title": "Scenario",
+                "showTitle": true
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "escenario",
+                    "queryName": "scenario_escenarios"
+                  },
+                  {
+                    "fieldName": "escenario",
+                    "queryName": "scenario_plan"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "c_budget",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "escenarios",
+                  "fields": [
+                    {
+                      "name": "presupuesto",
+                      "expression": "SUM(`presupuesto`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Discount budget",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "presupuesto",
+                  "displayName": "USD",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "c_delta_neta",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "escenarios",
+                  "fields": [
+                    {
+                      "name": "delta_venta_neta",
+                      "expression": "SUM(`delta_venta_neta`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Net sales impact",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "delta_venta_neta",
+                  "displayName": "USD",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 4,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "c_delta_neta_inf",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "escenarios",
+                  "fields": [
+                    {
+                      "name": "delta_venta_neta_inf",
+                      "expression": "SUM(`delta_venta_neta_inf`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Impact — lower CI",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "delta_venta_neta_inf",
+                  "displayName": "USD",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 4,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "c_delta_neta_sup",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "escenarios",
+                  "fields": [
+                    {
+                      "name": "delta_venta_neta_sup",
+                      "expression": "SUM(`delta_venta_neta_sup`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Impact — upper CI",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "delta_venta_neta_sup",
+                  "displayName": "USD",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 4,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "md_retorno_table",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "retorno",
+                  "fields": [
+                    {
+                      "name": "segmento",
+                      "expression": "`segmento`"
+                    },
+                    {
+                      "name": "retorno",
+                      "expression": "`retorno`"
+                    },
+                    {
+                      "name": "ic_inf",
+                      "expression": "`ic_inf`"
+                    },
+                    {
+                      "name": "ic_sup",
+                      "expression": "`ic_sup`"
+                    },
+                    {
+                      "name": "verdict",
+                      "expression": "`verdict`"
+                    },
+                    {
+                      "name": "efecto_tickets",
+                      "expression": "`efecto_tickets`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "title": "Segment return per discount dollar",
+                "showTitle": true
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "segmento",
+                    "displayName": "Segment"
+                  },
+                  {
+                    "fieldName": "retorno",
+                    "displayName": "Return $/$"
+                  },
+                  {
+                    "fieldName": "ic_inf",
+                    "displayName": "CI lower"
+                  },
+                  {
+                    "fieldName": "ic_sup",
+                    "displayName": "CI upper"
+                  },
+                  {
+                    "fieldName": "verdict",
+                    "displayName": "Verdict"
+                  },
+                  {
+                    "fieldName": "efecto_tickets",
+                    "displayName": "Ticket effect"
+                  }
+                ],
+                "rowOrder": [
+                  {
+                    "by": "column-reversed",
+                    "field": {
+                      "index": 1
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main"
+              },
+              "rowsPerPage": 25
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 7,
+            "height": 9
+          }
+        },
+        {
+          "widget": {
+            "name": "md_plan_table",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "plan",
+                  "fields": [
+                    {
+                      "name": "segmento",
+                      "expression": "`segmento`"
+                    },
+                    {
+                      "name": "desc_actual",
+                      "expression": "`desc_actual`"
+                    },
+                    {
+                      "name": "desc_nuevo",
+                      "expression": "`desc_nuevo`"
+                    },
+                    {
+                      "name": "cambio_pct",
+                      "expression": "`cambio_pct`"
+                    },
+                    {
+                      "name": "retorno",
+                      "expression": "`retorno`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "title": "Reallocation plan — selected scenario",
+                "showTitle": true
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "segmento",
+                    "displayName": "Segment"
+                  },
+                  {
+                    "fieldName": "desc_actual",
+                    "displayName": "Current discount"
+                  },
+                  {
+                    "fieldName": "desc_nuevo",
+                    "displayName": "New discount"
+                  },
+                  {
+                    "fieldName": "cambio_pct",
+                    "displayName": "Change %"
+                  },
+                  {
+                    "fieldName": "retorno",
+                    "displayName": "Return $/$"
+                  }
+                ],
+                "rowOrder": [
+                  {
+                    "by": "column-reversed",
+                    "field": {
+                      "index": 4
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main"
+              },
+              "rowsPerPage": 25
+            }
+          },
+          "position": {
+            "x": 7,
+            "y": 7,
+            "width": 5,
+            "height": 9
+          }
+        },
+        {
+          "widget": {
+            "name": "md_note",
+            "multilineTextboxSpec": {
+              "lines": [
+                "Illustrative estimates — the placebo test detects demand bias. Next step: 6-week randomized pilot."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 16,
+            "width": 12,
+            "height": 2
           }
         }
       ],
@@ -1837,7 +2431,7 @@
                 },
                 "y": {
                   "fieldName": "sin_ec",
-                  "displayName": "Sin ecuación (%)",
+                  "displayName": "No equation (%)",
                   "scale": {
                     "type": "quantitative"
                   }
