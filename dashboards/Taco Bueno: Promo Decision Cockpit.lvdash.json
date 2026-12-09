@@ -1911,7 +1911,7 @@
                   "fields": [
                     {
                       "name": "presupuesto",
-                      "expression": "SUM(`presupuesto`)"
+                      "expression": "MAX(`presupuesto`)"
                     }
                   ],
                   "disaggregated": false
@@ -1963,7 +1963,7 @@
                   "fields": [
                     {
                       "name": "delta_venta_neta",
-                      "expression": "SUM(`delta_venta_neta`)"
+                      "expression": "MAX(`delta_venta_neta`)"
                     }
                   ],
                   "disaggregated": false
@@ -2015,7 +2015,7 @@
                   "fields": [
                     {
                       "name": "delta_venta_neta_inf",
-                      "expression": "SUM(`delta_venta_neta_inf`)"
+                      "expression": "MAX(`delta_venta_neta_inf`)"
                     }
                   ],
                   "disaggregated": false
@@ -2067,7 +2067,7 @@
                   "fields": [
                     {
                       "name": "delta_venta_neta_sup",
-                      "expression": "SUM(`delta_venta_neta_sup`)"
+                      "expression": "MAX(`delta_venta_neta_sup`)"
                     }
                   ],
                   "disaggregated": false
