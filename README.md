@@ -50,24 +50,31 @@ promotions-analysis/
 │   ├── 02_silver.md                Limpieza, tipado y banderas
 │   ├── 03_gold.md                  Vistas materializadas de consumo
 │   └── 04_validaciones.md          Controles de calidad V1–V5
-└── src/ETL Taco Bueno/
-    ├── transformations/            Definiciones del pipeline SDP "ETL Taco Bueno"
-    │   ├── bronze/ventas_bronze.py         Auto Loader → tickets_bronze
-    │   ├── silver/ventas_silver.py         tickets_bronze → tickets_silver
-    │   ├── silver/03…07_mv_silver_*.sql    Vistas de evaluación bronze vs silver
-    │   └── gold/01…06_*.sql                Vistas materializadas gold
-    ├── jobs/                       Versión batch (Databricks Jobs)
-    │   ├── ticket_bronze.py                Ingesta batch + inventario de archivos
-    │   ├── 02_silver.py                    Silver batch con métricas impresas
-    │   └── 08_validaciones.py              Validaciones de la capa gold
-    └── explorations/
-        ├── 000_promos.ipynb                EDA de promociones (origen de la lógica gold)
-        └── 07_run_gold.py                  Ejecución manual de los .sql gold (supersedido)
+├── dashboards/
+│   └── Taco Bueno Promo KPIs.lvdash.json   Dashboard AI/BI de KPIs de promoción
+└── etl_taco_bueno/                         Declarative Automation Bundle (DAB)
+    ├── databricks.yml                        Configuración del bundle (targets dev/prod)
+    ├── resources/
+    │   ├── etl_taco_bueno.pipeline.yml              Definición del pipeline SDP "ETL Taco Bueno"
+    │   └── etl_taco_bueno_file_arrival.job.yml      Job con gatillo file_arrival (espejo)
+    └── src/etl_taco_bueno/
+        ├── bronze/ventas_bronze.py          Auto Loader → tickets_bronze (SDP)
+        ├── silver/ventas_silver.py          tickets_bronze → tickets_silver (SDP)
+        ├── silver/01…05_mv_silver_*.sql     Vistas de evaluación bronze vs silver
+        ├── gold/01_gold_setup.sql           CREATE SCHEMA tacobueno.gold (manual)
+        ├── gold/02…06_*.sql                 Vistas materializadas gold
+        ├── jobs/                            Versión batch (Databricks Jobs)
+        │   ├── ticket_bronze.py                 Ingesta batch + inventario de archivos
+        │   ├── ticket_silver.py                 Silver batch con métricas impresas
+        │   └── 08_validaciones.py               Validaciones de la capa gold
+        └── explorations/
+            ├── 000_promos.ipynb                 EDA de promociones (origen de la lógica gold)
+            └── 07_run_gold.py                   Ejecución manual de los .sql gold (supersedido)
 ```
 
 El proyecto tiene **dos implementaciones** de bronze y silver con la misma lógica:
 
-- **`transformations/`** usa Spark Declarative Pipelines (`pyspark.pipelines`). Es la implementación principal: bronze ingiere con Auto Loader en streaming y silver y gold son vistas materializadas que el pipeline refresca.
+- **`etl_taco_bueno/src/etl_taco_bueno/{bronze,silver,gold}/`** usa Spark Declarative Pipelines (`pyspark.pipelines`). Es la implementación principal: bronze ingiere con Auto Loader en streaming y silver y gold son vistas materializadas que el pipeline refresca.
 - **`jobs/`** son scripts batch que reescriben las tablas completas (`mode("overwrite")`) e imprimen conteos de control en cada paso. Sirven como referencia, para depurar y para correr la validación como tarea de un Job.
 
 ## Requisitos
@@ -93,7 +100,7 @@ El proyecto tiene **dos implementaciones** de bronze y silver con la misma lógi
 
 3. **Crear el pipeline SDP** "ETL Taco Bueno":
    - Catálogo `tacobueno`, esquema por defecto `tickets`.
-   - Carpeta de código fuente: `src/ETL Taco Bueno/transformations/` (bronze, silver y gold).
+   - Definición en `etl_taco_bueno/resources/etl_taco_bueno.pipeline.yml` (bundle DAB "etl_taco_bueno"). El job `ETL Taco Bueno - File Arrival` dispara el update cuando llega un CSV nuevo al volumen.
    - Ejecutar un *update* completo. El pipeline resuelve las dependencias entre tablas y vistas.
 
 4. **Validar**: correr `jobs/08_validaciones.py` como tarea posterior al update del pipeline dentro del mismo Job. Si falla V1, V2, V3 o V4, la tarea termina con `AssertionError`.
@@ -103,7 +110,7 @@ El proyecto tiene **dos implementaciones** de bronze y silver con la misma lógi
 Ejecutar en orden, como tareas de un Job o en un notebook:
 
 1. `jobs/ticket_bronze.py`
-2. `jobs/02_silver.py`
+2. `jobs/ticket_silver.py`
 3. `explorations/07_run_gold.py` (antes, ajustar `GOLD_DIR` a la ruta del workspace)
 4. `jobs/08_validaciones.py`
 

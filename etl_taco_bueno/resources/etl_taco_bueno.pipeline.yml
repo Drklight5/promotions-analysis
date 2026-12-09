@@ -4,29 +4,29 @@ resources:
       name: ETL Taco Bueno
       libraries:
         - file:
-            path: ../src/etl_taco_bueno/02_mv_tickets_base.sql
+            path: ../src/etl_taco_bueno/gold/02_mv_tickets_base.sql
         - file:
-            path: ../src/etl_taco_bueno/03_mv_tienda_dia.sql
+            path: ../src/etl_taco_bueno/gold/03_mv_tienda_dia.sql
         - file:
-            path: ../src/etl_taco_bueno/04_mv_tienda_dia_canal.sql
+            path: ../src/etl_taco_bueno/gold/04_mv_tienda_dia_canal.sql
         - file:
-            path: ../src/etl_taco_bueno/05_mv_tienda_variables.sql
+            path: ../src/etl_taco_bueno/gold/05_mv_tienda_variables.sql
         - file:
-            path: ../src/etl_taco_bueno/06_mv_promo_resumen_mes.sql
+            path: ../src/etl_taco_bueno/gold/06_mv_promo_resumen_mes.sql
         - file:
-            path: ../src/etl_taco_bueno/01_mv_silver_reconciliacion.sql
+            path: ../src/etl_taco_bueno/silver/01_mv_silver_reconciliacion.sql
         - file:
-            path: ../src/etl_taco_bueno/02_mv_silver_dq_columnas.sql
+            path: ../src/etl_taco_bueno/silver/02_mv_silver_dq_columnas.sql
         - file:
-            path: ../src/etl_taco_bueno/03_mv_silver_renombrados.sql
+            path: ../src/etl_taco_bueno/silver/03_mv_silver_renombrados.sql
         - file:
-            path: ../src/etl_taco_bueno/04_mv_silver_categoricos.sql
+            path: ../src/etl_taco_bueno/silver/04_mv_silver_categoricos.sql
         - file:
-            path: ../src/etl_taco_bueno/05_mv_silver_flags.sql
+            path: ../src/etl_taco_bueno/silver/05_mv_silver_flags.sql
       catalog: tacobueno
       channel: CURRENT
       continuous: false
-      parent_path: ../src/etl_taco_bueno
+      parent_path: /Workspace/Users/a00833973@tec.mx/Tacobueno/etl_taco_bueno/src/etl_taco_bueno
       photon: true
       root_path: ../src/etl_taco_bueno
       schema: tickets
