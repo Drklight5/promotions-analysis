@@ -1,0 +1,19 @@
+# Job "ETL Taco Bueno - File Arrival": dispara el pipeline SDP cuando llega
+# un CSV nuevo al volumen tacobueno.tickets.ventas_csv. Espeja el job activo
+# en el workspace (creado el 2026-12-08 a partir del job original de
+# a00835977@tec.mx, id 6063439572790, gatillo file_arrival).
+resources:
+  jobs:
+    etl_taco_bueno_file_arrival:
+      name: ETL Taco Bueno - File Arrival
+      trigger:
+        pause_status: UNPAUSED
+        file_arrival:
+          url: /Volumes/tacobueno/tickets/ventas_csv/
+      max_concurrent_runs: 1
+      queue:
+        enabled: true
+      tasks:
+        - task_key: run_etl_taco_bueno
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.etl_taco_bueno.id}

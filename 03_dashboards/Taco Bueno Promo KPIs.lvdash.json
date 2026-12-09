@@ -1,0 +1,1983 @@
+{
+  "datasets": [
+    {
+      "name": "canal_metrics",
+      "displayName": "Store-Day by Channel",
+      "config": {
+        "version": "1.1",
+        "source": "tacobueno.gold.mv_tienda_dia_canal",
+        "dimensions": [
+          {
+            "name": "canal_grupo",
+            "expr": "canal_grupo"
+          },
+          {
+            "name": "periodo_prov",
+            "expr": "periodo_prov"
+          },
+          {
+            "name": "store_id",
+            "expr": "store_id"
+          },
+          {
+            "name": "fecha",
+            "expr": "fecha"
+          },
+          {
+            "name": "dow",
+            "expr": "CASE `dow_spark` WHEN 1 THEN '1-Sun' WHEN 2 THEN '2-Mon' WHEN 3 THEN '3-Tue' WHEN 4 THEN '4-Wed' WHEN 5 THEN '5-Thu' WHEN 6 THEN '6-Fri' WHEN 7 THEN '7-Sat' ELSE '0-Unknown' END"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Net Sales",
+            "expr": "SUM(`venta_neta`)",
+            "format": {
+              "type": "currency",
+              "currencyCode": "MXN",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 0.0
+              }
+            }
+          },
+          {
+            "name": "List Sales",
+            "expr": "SUM(`ventas_lista`)",
+            "format": {
+              "type": "currency",
+              "currencyCode": "MXN",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 0.0
+              }
+            }
+          },
+          {
+            "name": "Discount Spend",
+            "expr": "SUM(`monto_desc_total`)",
+            "format": {
+              "type": "currency",
+              "currencyCode": "MXN",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 0.0
+              }
+            }
+          },
+          {
+            "name": "Tickets",
+            "expr": "SUM(`tickets`)"
+          },
+          {
+            "name": "Promo Tickets",
+            "expr": "SUM(`tickets_promo`)"
+          },
+          {
+            "name": "Sales per Discount",
+            "expr": "MEASURE(`Net Sales`) / NULLIF(MEASURE(`Discount Spend`), 0)"
+          },
+          {
+            "name": "Promo Share",
+            "expr": "100 * MEASURE(`Promo Tickets`) / NULLIF(MEASURE(`Tickets`), 0)"
+          },
+          {
+            "name": "Discount Depth",
+            "expr": "100 * (1 - MEASURE(`Net Sales`) / NULLIF(MEASURE(`List Sales`), 0))"
+          },
+          {
+            "name": "Avg Ticket",
+            "expr": "MEASURE(`Net Sales`) / NULLIF(MEASURE(`Tickets`), 0)"
+          },
+          {
+            "name": "Avg Promo Discount",
+            "expr": "MEASURE(`Discount Spend`) / NULLIF(MEASURE(`Promo Tickets`), 0)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "canal_efficiency",
+      "displayName": "Store-Day by Channel (ex delivery/unknown)",
+      "config": {
+        "source": "tacobueno.gold.mv_tienda_dia_canal",
+        "measures": [
+          {
+            "name": "Net Sales",
+            "expr": "SUM(`venta_neta`)",
+            "format": {
+              "type": "currency",
+              "currencyCode": "MXN",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 0.0
+              }
+            }
+          },
+          {
+            "name": "List Sales",
+            "expr": "SUM(`ventas_lista`)",
+            "format": {
+              "type": "currency",
+              "currencyCode": "MXN",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 0.0
+              }
+            }
+          },
+          {
+            "name": "Discount Spend",
+            "expr": "SUM(`monto_desc_total`)",
+            "format": {
+              "type": "currency",
+              "currencyCode": "MXN",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 0.0
+              }
+            }
+          },
+          {
+            "name": "Tickets",
+            "expr": "SUM(`tickets`)"
+          },
+          {
+            "name": "Promo Tickets",
+            "expr": "SUM(`tickets_promo`)"
+          },
+          {
+            "name": "Sales per Discount",
+            "expr": "MEASURE(`Net Sales`) / NULLIF(MEASURE(`Discount Spend`), 0)"
+          },
+          {
+            "name": "Promo Share",
+            "expr": "100 * MEASURE(`Promo Tickets`) / NULLIF(MEASURE(`Tickets`), 0)"
+          },
+          {
+            "name": "Discount Depth",
+            "expr": "100 * (1 - MEASURE(`Net Sales`) / NULLIF(MEASURE(`List Sales`), 0))"
+          },
+          {
+            "name": "Avg Ticket",
+            "expr": "MEASURE(`Net Sales`) / NULLIF(MEASURE(`Tickets`), 0)"
+          },
+          {
+            "name": "Avg Promo Discount",
+            "expr": "MEASURE(`Discount Spend`) / NULLIF(MEASURE(`Promo Tickets`), 0)"
+          }
+        ],
+        "filter": "canal_grupo NOT IN ('delivery_terceros', 'desconocido')",
+        "version": "1.1",
+        "dimensions": [
+          {
+            "name": "canal_grupo",
+            "expr": "canal_grupo"
+          },
+          {
+            "name": "periodo_prov",
+            "expr": "periodo_prov"
+          },
+          {
+            "name": "store_id",
+            "expr": "store_id"
+          },
+          {
+            "name": "fecha",
+            "expr": "fecha"
+          },
+          {
+            "name": "dow",
+            "expr": "CASE `dow_spark` WHEN 1 THEN '1-Sun' WHEN 2 THEN '2-Mon' WHEN 3 THEN '3-Tue' WHEN 4 THEN '4-Wed' WHEN 5 THEN '5-Thu' WHEN 6 THEN '6-Fri' WHEN 7 THEN '7-Sat' ELSE '0-Unknown' END"
+          }
+        ]
+      }
+    },
+    {
+      "name": "month_health",
+      "displayName": "Monthly Promo Summary",
+      "config": {
+        "version": "1.1",
+        "source": "tacobueno.gold.mv_promo_resumen_mes",
+        "dimensions": [
+          {
+            "name": "Month",
+            "expr": "anio_mes"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Net Sales",
+            "expr": "SUM(`venta_neta`)",
+            "format": {
+              "type": "currency",
+              "currencyCode": "MXN",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 0.0
+              }
+            }
+          },
+          {
+            "name": "Tickets Total",
+            "expr": "SUM(`tickets_totales`)"
+          },
+          {
+            "name": "Tickets Kept",
+            "expr": "SUM(`tickets`)"
+          },
+          {
+            "name": "Tickets Excluded",
+            "expr": "SUM(`tickets_excluidos`)"
+          },
+          {
+            "name": "Excluded Share",
+            "expr": "100 * MEASURE(`Tickets Excluded`) / NULLIF(MEASURE(`Tickets Total`), 0)"
+          },
+          {
+            "name": "Sin Ecuacion",
+            "expr": "AVG(`pct_sin_ecuacion`)"
+          },
+          {
+            "name": "Promo Discount per Ticket",
+            "expr": "SUM(`monto_desc_total`) / NULLIF(SUM(`tickets_promo`), 0)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "channel_traffic_light",
+      "displayName": "Channel x Period Traffic Light",
+      "queryLines": [
+        "SELECT `canal_grupo`, `periodo_prov`,\n",
+        "SUM(`venta_neta`) AS venta_neta,\n",
+        "SUM(`monto_desc_total`) AS desc_total,\n",
+        "SUM(`venta_neta`) / NULLIF(SUM(`monto_desc_total`), 0) AS sales_per_discount,\n",
+        "100.0 * SUM(`tickets_promo`) / NULLIF(SUM(`tickets`), 0) AS promo_share,\n",
+        "100.0 * (1 - SUM(`venta_neta`) / NULLIF(SUM(`ventas_lista`), 0)) AS discount_depth,\n",
+        "SUM(`venta_neta`) / NULLIF(SUM(`tickets`), 0) AS avg_ticket,\n",
+        "CASE WHEN SUM(`venta_neta`) / NULLIF(SUM(`monto_desc_total`), 0) >= 30 THEN 'Pays' WHEN SUM(`venta_neta`) / NULLIF(SUM(`monto_desc_total`), 0) < 15 THEN 'Gives away' ELSE 'Unsure' END AS verdict\n",
+        "FROM tacobueno.gold.mv_tienda_dia_canal\n",
+        "WHERE `canal_grupo` NOT IN ('delivery_terceros', 'desconocido')\n",
+        "GROUP BY `canal_grupo`, `periodo_prov`"
+      ]
+    },
+    {
+      "name": "store_traffic_light",
+      "displayName": "Store Traffic Light (full window)",
+      "queryLines": [
+        "SELECT `store_id`,\n",
+        "SUM(`venta_neta`) AS venta_neta,\n",
+        "SUM(`monto_desc_total`) AS desc_total,\n",
+        "SUM(`venta_neta`) / NULLIF(SUM(`monto_desc_total`), 0) AS sales_per_discount,\n",
+        "100.0 * SUM(`tickets_promo`) / NULLIF(SUM(`tickets`), 0) AS promo_share,\n",
+        "100.0 * (1 - SUM(`venta_neta`) / NULLIF(SUM(`ventas_lista`), 0)) AS discount_depth,\n",
+        "CASE WHEN SUM(`venta_neta`) / NULLIF(SUM(`monto_desc_total`), 0) >= 30 THEN 'Pays' WHEN SUM(`venta_neta`) / NULLIF(SUM(`monto_desc_total`), 0) < 15 THEN 'Gives away' ELSE 'Unsure' END AS verdict\n",
+        "FROM tacobueno.gold.mv_tienda_dia_canal\n",
+        "WHERE `canal_grupo` NOT IN ('delivery_terceros', 'desconocido')\n",
+        "GROUP BY `store_id`\n",
+        "HAVING SUM(`monto_desc_total`) >= 1000\n",
+        "ORDER BY sales_per_discount DESC"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "global_filters",
+      "displayName": "Global Filters",
+      "layout": [
+        {
+          "widget": {
+            "name": "period_filter",
+            "queries": [
+              {
+                "name": "period_canal_metrics",
+                "query": {
+                  "datasetName": "canal_metrics",
+                  "fields": [
+                    {
+                      "name": "periodo_prov",
+                      "expression": "`periodo_prov`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "period_canal_efficiency",
+                "query": {
+                  "datasetName": "canal_efficiency",
+                  "fields": [
+                    {
+                      "name": "periodo_prov",
+                      "expression": "`periodo_prov`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "period_channel_tl",
+                "query": {
+                  "datasetName": "channel_traffic_light",
+                  "fields": [
+                    {
+                      "name": "periodo_prov",
+                      "expression": "`periodo_prov`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "frame": {
+                "title": "Period",
+                "showTitle": true
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "periodo_prov",
+                    "queryName": "period_canal_metrics"
+                  },
+                  {
+                    "fieldName": "periodo_prov",
+                    "queryName": "period_canal_efficiency"
+                  },
+                  {
+                    "fieldName": "periodo_prov",
+                    "queryName": "period_channel_tl"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "channel_filter",
+            "queries": [
+              {
+                "name": "canal_canal_metrics",
+                "query": {
+                  "datasetName": "canal_metrics",
+                  "fields": [
+                    {
+                      "name": "canal_grupo",
+                      "expression": "`canal_grupo`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "canal_canal_efficiency",
+                "query": {
+                  "datasetName": "canal_efficiency",
+                  "fields": [
+                    {
+                      "name": "canal_grupo",
+                      "expression": "`canal_grupo`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "canal_channel_tl",
+                "query": {
+                  "datasetName": "channel_traffic_light",
+                  "fields": [
+                    {
+                      "name": "canal_grupo",
+                      "expression": "`canal_grupo`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "frame": {
+                "title": "Channel",
+                "showTitle": true
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "canal_grupo",
+                    "queryName": "canal_canal_metrics"
+                  },
+                  {
+                    "fieldName": "canal_grupo",
+                    "queryName": "canal_canal_efficiency"
+                  },
+                  {
+                    "fieldName": "canal_grupo",
+                    "queryName": "canal_channel_tl"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "overview",
+      "displayName": "Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "ov_title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Taco Bueno — Promo Performance (v1 DRAFT)\n",
+                "Unpublished working draft. Data: gold MVs, 115 stores, Jan 2025 – Sep 2026. Efficiency widgets exclude delivery_terceros and desconocido (tiny spend distorts $/$1). Verdict thresholds (Pays ≥ $30, Gives away < $15 per $1 of discount) are descriptive placeholders until the causal uplift model lands."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "c_net_sales",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "canal_metrics",
+                  "fields": [
+                    {
+                      "name": "net_sales",
+                      "expression": "MEASURE(`Net Sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Net sales",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "net_sales",
+                  "displayName": "Net sales (MXN)",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "MXN",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "c_disc_spend",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "canal_metrics",
+                  "fields": [
+                    {
+                      "name": "disc_spend",
+                      "expression": "MEASURE(`Discount Spend`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Discount spend",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "disc_spend",
+                  "displayName": "Discount $ (MXN)",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "MXN",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "c_promo_share",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "canal_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(Promo Share)",
+                      "expression": "MEASURE(`Promo Share`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": true,
+                "version": 1,
+                "title": {
+                  "value": "Promo share",
+                  "fields": []
+                },
+                "description": "Promo tickets as a % of all tickets — the share of transactions that included a discount. 9.8 ≈ 1 in 10 tickets had a discount. Excludes delivery_terceros/desconocido is NOT applied here (all channels included)."
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Promo Share)",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  },
+                  "displayName": "Promo tickets (%)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "c_avg_ticket",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "canal_metrics",
+                  "fields": [
+                    {
+                      "name": "avg_ticket",
+                      "expression": "MEASURE(`Avg Ticket`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Avg ticket",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "avg_ticket",
+                  "displayName": "Avg ticket (MXN)",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "MXN",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "c_efficiency",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "canal_efficiency",
+                  "fields": [
+                    {
+                      "name": "measure(Sales per Discount)",
+                      "expression": "MEASURE(`Sales per Discount`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": true,
+                "version": 1,
+                "title": {
+                  "value": "Efficiency",
+                  "fields": []
+                },
+                "description": "Net sales (MXN) per $1 of discount spend. 36.9 = every peso of discount coincided with $36.90 in sales. Descriptive ratio — promo tickets skew high-intent customers, so treat as screening, not a causal verdict. Excludes delivery_terceros and desconocido."
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Sales per Discount)",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  },
+                  "displayName": "$ sales per $1 discount"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "c_promo_disc",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "canal_metrics",
+                  "fields": [
+                    {
+                      "name": "promo_disc",
+                      "expression": "MEASURE(`Avg Promo Discount`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Avg discount / promo ticket",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "promo_disc",
+                  "displayName": "MXN per promo ticket",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "MXN",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 10,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "ov_monthly_sales",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "canal_metrics",
+                  "fields": [
+                    {
+                      "name": "month",
+                      "expression": "DATE_TRUNC('MONTH', `fecha`)"
+                    },
+                    {
+                      "name": "net_sales",
+                      "expression": "MEASURE(`Net Sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "frame": {
+                "title": "Net sales by month",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "net_sales",
+                  "displayName": "Net sales (MXN)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "ov_monthly_share",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "canal_metrics",
+                  "fields": [
+                    {
+                      "name": "month",
+                      "expression": "DATE_TRUNC('MONTH', `fecha`)"
+                    },
+                    {
+                      "name": "promo_share",
+                      "expression": "MEASURE(`Promo Share`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "frame": {
+                "title": "Promo share by month (%)",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "promo_share",
+                  "displayName": "Promo tickets (%)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "ov_period_sales",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "canal_metrics",
+                  "fields": [
+                    {
+                      "name": "periodo",
+                      "expression": "`periodo_prov`"
+                    },
+                    {
+                      "name": "net_sales",
+                      "expression": "MEASURE(`Net Sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Net sales by promo period",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "periodo",
+                  "displayName": "Period",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "net_sales",
+                  "displayName": "Net sales (MXN)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "ov_period_disc",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "canal_metrics",
+                  "fields": [
+                    {
+                      "name": "periodo",
+                      "expression": "`periodo_prov`"
+                    },
+                    {
+                      "name": "disc_spend",
+                      "expression": "MEASURE(`Discount Spend`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Discount spend by promo period",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "periodo",
+                  "displayName": "Period",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "disc_spend",
+                  "displayName": "Discount $ (MXN)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 11,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "drivers",
+      "displayName": "Drivers",
+      "layout": [
+        {
+          "widget": {
+            "name": "dr_title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Promotional Drivers\n",
+                "Promo share = % of tickets with a discount. Depth = % off list price. All from mv_tienda_dia_canal; efficiency views exclude delivery_terceros and desconocido."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "dr_share_dow",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "canal_metrics",
+                  "fields": [
+                    {
+                      "name": "dow",
+                      "expression": "`dow`"
+                    },
+                    {
+                      "name": "promo_share",
+                      "expression": "MEASURE(`Promo Share`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Promo share by day of week (%)",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "dow",
+                  "displayName": "Day",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "promo_share",
+                  "displayName": "Promo tickets (%)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "dr_eff_dow",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "canal_efficiency",
+                  "fields": [
+                    {
+                      "name": "dow",
+                      "expression": "`dow`"
+                    },
+                    {
+                      "name": "eff",
+                      "expression": "MEASURE(`Sales per Discount`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "$ sales per $1 discount by day of week",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "dow",
+                  "displayName": "Day",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "eff",
+                  "displayName": "$ sales / $1 discount",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "dr_disc_dow",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "canal_efficiency",
+                  "fields": [
+                    {
+                      "name": "dow",
+                      "expression": "`dow`"
+                    },
+                    {
+                      "name": "disc_spend",
+                      "expression": "MEASURE(`Discount Spend`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Discount spend by day of week",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "dow",
+                  "displayName": "Day",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "disc_spend",
+                  "displayName": "Discount $ (MXN)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "dr_ticket_dow",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "canal_metrics",
+                  "fields": [
+                    {
+                      "name": "dow",
+                      "expression": "`dow`"
+                    },
+                    {
+                      "name": "avg_ticket",
+                      "expression": "MEASURE(`Avg Ticket`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Avg ticket by day of week (MXN)",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "dow",
+                  "displayName": "Day",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "avg_ticket",
+                  "displayName": "Avg ticket (MXN)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "dr_sales_channel",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "canal_metrics",
+                  "fields": [
+                    {
+                      "name": "canal",
+                      "expression": "`canal_grupo`"
+                    },
+                    {
+                      "name": "net_sales",
+                      "expression": "MEASURE(`Net Sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Net sales by channel",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "canal",
+                  "displayName": "Channel",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "measure-reversed",
+                      "measure": {
+                        "fieldName": "net_sales"
+                      }
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "net_sales",
+                  "displayName": "Net sales (MXN)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 14,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "dr_depth_channel",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "canal_efficiency",
+                  "fields": [
+                    {
+                      "name": "canal",
+                      "expression": "`canal_grupo`"
+                    },
+                    {
+                      "name": "depth",
+                      "expression": "MEASURE(`Discount Depth`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Discount depth by channel (% off list)",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "canal",
+                  "displayName": "Channel",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "measure-reversed",
+                      "measure": {
+                        "fieldName": "depth"
+                      }
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "depth",
+                  "displayName": "% off list",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 14,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "efficiency",
+      "displayName": "Efficiency",
+      "layout": [
+        {
+          "widget": {
+            "name": "ef_title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Efficiency & Traffic Light (descriptive)\n",
+                "$/$1 = net sales per discount dollar — descriptive ratio; promo tickets skew high-intent, so treat as screening, not causal verdict. Thresholds are placeholders pending Phase 2b uplift modeling. Store table requires ≥ $1,000 lifetime discount spend; it is full-window and ignores the global Period/Channel filters."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "ef_eff_channel",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "canal_efficiency",
+                  "fields": [
+                    {
+                      "name": "canal",
+                      "expression": "`canal_grupo`"
+                    },
+                    {
+                      "name": "eff",
+                      "expression": "MEASURE(`Sales per Discount`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "$ sales per $1 discount by channel",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "canal",
+                  "displayName": "Channel",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "measure-reversed",
+                      "measure": {
+                        "fieldName": "eff"
+                      }
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "eff",
+                  "displayName": "$ sales / $1 discount",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "ef_channel_table",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "channel_traffic_light",
+                  "fields": [
+                    {
+                      "name": "canal_grupo",
+                      "expression": "`canal_grupo`"
+                    },
+                    {
+                      "name": "periodo_prov",
+                      "expression": "`periodo_prov`"
+                    },
+                    {
+                      "name": "verdict",
+                      "expression": "`verdict`"
+                    },
+                    {
+                      "name": "sales_per_discount",
+                      "expression": "`sales_per_discount`"
+                    },
+                    {
+                      "name": "promo_share",
+                      "expression": "`promo_share`"
+                    },
+                    {
+                      "name": "discount_depth",
+                      "expression": "`discount_depth`"
+                    },
+                    {
+                      "name": "avg_ticket",
+                      "expression": "`avg_ticket`"
+                    },
+                    {
+                      "name": "desc_total",
+                      "expression": "`desc_total`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "title": "Traffic light — channel × period",
+                "showTitle": true
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "canal_grupo",
+                    "displayName": "Channel"
+                  },
+                  {
+                    "fieldName": "periodo_prov",
+                    "displayName": "Period"
+                  },
+                  {
+                    "fieldName": "verdict",
+                    "displayName": "Verdict"
+                  },
+                  {
+                    "fieldName": "sales_per_discount",
+                    "displayName": "$/$1"
+                  },
+                  {
+                    "fieldName": "promo_share",
+                    "displayName": "Promo %"
+                  },
+                  {
+                    "fieldName": "discount_depth",
+                    "displayName": "Depth %"
+                  },
+                  {
+                    "fieldName": "avg_ticket",
+                    "displayName": "Avg ticket"
+                  },
+                  {
+                    "fieldName": "desc_total",
+                    "displayName": "Discount $"
+                  }
+                ],
+                "rowOrder": [
+                  {
+                    "by": "column-reversed",
+                    "field": {
+                      "index": 3
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main"
+              },
+              "rowsPerPage": 25
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "ef_store_table",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "store_traffic_light",
+                  "fields": [
+                    {
+                      "name": "store_id",
+                      "expression": "`store_id`"
+                    },
+                    {
+                      "name": "verdict",
+                      "expression": "`verdict`"
+                    },
+                    {
+                      "name": "sales_per_discount",
+                      "expression": "`sales_per_discount`"
+                    },
+                    {
+                      "name": "promo_share",
+                      "expression": "`promo_share`"
+                    },
+                    {
+                      "name": "discount_depth",
+                      "expression": "`discount_depth`"
+                    },
+                    {
+                      "name": "desc_total",
+                      "expression": "`desc_total`"
+                    },
+                    {
+                      "name": "venta_neta",
+                      "expression": "`venta_neta`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "title": "Traffic light — by store (full window)",
+                "showTitle": true
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "store_id",
+                    "displayName": "Store"
+                  },
+                  {
+                    "fieldName": "verdict",
+                    "displayName": "Verdict"
+                  },
+                  {
+                    "fieldName": "sales_per_discount",
+                    "displayName": "$/$1"
+                  },
+                  {
+                    "fieldName": "promo_share",
+                    "displayName": "Promo %"
+                  },
+                  {
+                    "fieldName": "discount_depth",
+                    "displayName": "Depth %"
+                  },
+                  {
+                    "fieldName": "desc_total",
+                    "displayName": "Discount $"
+                  },
+                  {
+                    "fieldName": "venta_neta",
+                    "displayName": "Net sales"
+                  }
+                ],
+                "rowOrder": [
+                  {
+                    "by": "column-reversed",
+                    "field": {
+                      "index": 2
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main"
+              },
+              "rowsPerPage": 25
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 10,
+            "width": 12,
+            "height": 8
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "data_health",
+      "displayName": "Data Health",
+      "layout": [
+        {
+          "widget": {
+            "name": "dh_title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Data Health & Caveats\n",
+                "Exclusion rule: flag_inconsistente OR (flag_total_cero AND sin_ecuacion). Known caveats: item_discount = 0 from Feb 2026 (no promo-mechanic detail); channel recategorization Dec 2025 – Jan 2026 (para_llevar → drive_thru flip — compare channels within period, not across); coverage varies by store/month; pipeline last ran Oct 30 2026. This page is diagnostic and ignores the global filters."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "dh_excluded",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "month_health",
+                  "fields": [
+                    {
+                      "name": "month",
+                      "expression": "`Month`"
+                    },
+                    {
+                      "name": "excluded_share",
+                      "expression": "MEASURE(`Excluded Share`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "frame": {
+                "title": "Excluded tickets by month (%)",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "excluded_share",
+                  "displayName": "Excluded (%)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "dh_sin_ec",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "month_health",
+                  "fields": [
+                    {
+                      "name": "month",
+                      "expression": "`Month`"
+                    },
+                    {
+                      "name": "sin_ec",
+                      "expression": "MEASURE(`Sin Ecuacion`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "frame": {
+                "title": "Tickets without equation by month (%)",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "sin_ec",
+                  "displayName": "Sin ecuación (%)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "dh_disc_promo",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "month_health",
+                  "fields": [
+                    {
+                      "name": "month",
+                      "expression": "`Month`"
+                    },
+                    {
+                      "name": "disc_promo",
+                      "expression": "MEASURE(`Promo Discount per Ticket`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "frame": {
+                "title": "Avg discount per promo ticket by month (MXN)",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "disc_promo",
+                  "displayName": "MXN / promo ticket",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "dh_month_sales",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "month_health",
+                  "fields": [
+                    {
+                      "name": "month",
+                      "expression": "`Month`"
+                    },
+                    {
+                      "name": "net_sales",
+                      "expression": "MEASURE(`Net Sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "frame": {
+                "title": "Net sales by month (resumen source — cross-check)",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "net_sales",
+                  "displayName": "Net sales (MXN)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ]
+}

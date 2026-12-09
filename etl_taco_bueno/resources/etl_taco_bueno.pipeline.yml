@@ -1,0 +1,36 @@
+resources:
+  pipelines:
+    etl_taco_bueno:
+      name: ETL Taco Bueno
+      libraries:
+        - file:
+            path: ../src/etl_taco_bueno/02_mv_tickets_base.sql
+        - file:
+            path: ../src/etl_taco_bueno/03_mv_tienda_dia.sql
+        - file:
+            path: ../src/etl_taco_bueno/04_mv_tienda_dia_canal.sql
+        - file:
+            path: ../src/etl_taco_bueno/05_mv_tienda_variables.sql
+        - file:
+            path: ../src/etl_taco_bueno/06_mv_promo_resumen_mes.sql
+        - file:
+            path: ../src/etl_taco_bueno/01_mv_silver_reconciliacion.sql
+        - file:
+            path: ../src/etl_taco_bueno/02_mv_silver_dq_columnas.sql
+        - file:
+            path: ../src/etl_taco_bueno/03_mv_silver_renombrados.sql
+        - file:
+            path: ../src/etl_taco_bueno/04_mv_silver_categoricos.sql
+        - file:
+            path: ../src/etl_taco_bueno/05_mv_silver_flags.sql
+      catalog: tacobueno
+      channel: CURRENT
+      continuous: false
+      parent_path: ../src/etl_taco_bueno
+      photon: true
+      root_path: ../src/etl_taco_bueno
+      schema: tickets
+      serverless: true
+      permissions:
+        - level: IS_OWNER
+          user_name: a01285390@tec.mx
