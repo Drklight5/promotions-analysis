@@ -1,10 +1,12 @@
 # promotions-analysis
 
-Pipeline de datos en **Databricks** para analizar el uso de promociones en los tickets de venta de **Taco Bueno**. El proyecto toma los CSV diarios de ventas del punto de venta (POS), los limpia y los transforma siguiendo una **arquitectura medallion** (bronze → silver → gold) en Unity Catalog, y publica vistas materializadas listas para análisis y segmentación de tiendas por comportamiento promocional.
+Pipeline de datos en **Databricks** para medir el retorno de las promociones de **Taco Bueno** y reasignar su presupuesto. El proyecto toma los CSV diarios de ventas del punto de venta (POS), los limpia y transforma con una **arquitectura medallion** (bronze → silver → gold) en Unity Catalog, valida la calidad, estima el retorno incremental por segmento y optimiza la asignación del mismo presupuesto entre canales, franjas horarias y perfiles de tienda.
 
 ## Pregunta de negocio
 
-¿Dónde están las promociones? Es decir: qué proporción de tickets usa algún mecanismo de descuento, cuánto descuento se otorga, cómo cambió la forma de registrarlo en el POS a lo largo de 2025–2026, y qué tiendas se parecen entre sí por su uso de promociones, su patrón semanal y horario, y su mezcla de canales.
+¿Dónde rinde el descuento y cómo reasignar el MISMO presupuesto entre canales, franjas horarias y perfiles de tienda para maximizar ventas incrementales?
+
+"Rinde" = $1 de descuento trae más de $1 de venta incremental. Las cifras finales se reportan solo para **P3** (desde 2026-02-01, POS nuevo); P1 (< 2025-11-01) y P2 (nov–ene, transición) se usan solo como contexto — el POS cambió el registro y no son comparables. Moneda: **USD**. Los hallazgos que motivan el modelo están en [docs/hallazgos.md](docs/hallazgos.md).
 
 ## Arquitectura
 
@@ -28,14 +30,18 @@ flowchart LR
     B --> QS
     S --> QS
     TB & TD & TDC & TV --> V
-```
+V --> M["ml.retorno_segmento<br/>Modelo de retorno por $1<br/>(canal × franja × perfil)"]
+    M --> O["ml.plan_asignacion<br/>Optimizador mismo presupuesto<br/>±50% por segmento"]
+    O --> D["Dashboard<br/>Taco Bueno Promo KPIs"]
+    ```
 
 | Capa | Objeto(s) | Esquema | Grano | Documentación |
 |---|---|---|---|---|
 | Bronze | `tickets_bronze`, `ingesta_archivos` | `tacobueno.tickets` | Línea de menú | [docs/01_bronze.md](docs/01_bronze.md) |
 | Silver | `tickets_silver` + 5 vistas `mv_silver_*` | `tacobueno.tickets` | Línea de menú | [docs/02_silver.md](docs/02_silver.md) |
 | Gold | 5 vistas materializadas `mv_*` | `tacobueno.gold` | Ticket, tienda-día, tienda-periodo, mes | [docs/03_gold.md](docs/03_gold.md) |
-| Validación | `08_validaciones.py` | — | — | [docs/04_validaciones.md](docs/04_validaciones.md) |
+| Validación | `08_validaciones.py` (→ `gold.dq_historial`) | — | — | [docs/04_validaciones.md](docs/04_validaciones.md) |
+| Modelo | `ml.retorno_segmento`, `ml.escenarios`, `ml.plan_asignacion` | `tacobueno.ml` | canal × franja × perfil | — |
 
 La descripción completa del flujo, las reglas de negocio transversales y los periodos de análisis están en [docs/00_proceso_de_datos.md](docs/00_proceso_de_datos.md).
 
@@ -49,27 +55,38 @@ promotions-analysis/
 │   ├── 01_bronze.md                Ingesta de CSV crudos
 │   ├── 02_silver.md                Limpieza, tipado y banderas
 │   ├── 03_gold.md                  Vistas materializadas de consumo
-│   └── 04_validaciones.md          Controles de calidad V1–V5
+│   ├── 04_validaciones.md          Controles de calidad V1–V5
+│   └── hallazgos.md                Hallazgos del EDA con cifras y notebooks de origen
 ├── dashboards/
-│   └── Taco Bueno Promo KPIs.lvdash.json   Dashboard AI/BI de KPIs de promoción
+│   └── Taco Bueno Promo KPIs.lvdash.json   Dashboard AI/BI (Overview, Drivers, Efficiency,
+│                                           Data Health, Modelo)
 └── etl_taco_bueno/                         Declarative Automation Bundle (DAB)
     ├── databricks.yml                        Configuración del bundle (targets dev/prod)
     ├── resources/
     │   ├── etl_taco_bueno.pipeline.yml              Definición del pipeline SDP "ETL Taco Bueno"
-    │   └── etl_taco_bueno_file_arrival.job.yml      Job con gatillo file_arrival (espejo)
+    │   └── etl_taco_bueno_file_arrival.job.yml      Job con gatillo file_arrival
     └── src/etl_taco_bueno/
         ├── bronze/ventas_bronze.py          Auto Loader → tickets_bronze (SDP)
         ├── silver/ventas_silver.py          tickets_bronze → tickets_silver (SDP)
         ├── silver/01…05_mv_silver_*.sql     Vistas de evaluación bronze vs silver
         ├── gold/01_gold_setup.sql           CREATE SCHEMA tacobueno.gold (manual)
-        ├── gold/02…06_*.sql                 Vistas materializadas gold
-        ├── jobs/                            Versión batch (Databricks Jobs)
+        ├── gold/02…07_*.sql                 Vistas materializadas gold (07 = panel franja)
+        ├── jobs/                            Scripts operativos (Databricks Jobs)
         │   ├── ticket_bronze.py                 Ingesta batch + inventario de archivos
         │   ├── ticket_silver.py                 Silver batch con métricas impresas
-        │   └── 08_validaciones.py               Validaciones de la capa gold
+        │   └── 08_validaciones.py               Validaciones V1–V5 → gold.dq_historial
         └── explorations/
-            ├── 000_promos.ipynb                 EDA de promociones (origen de la lógica gold)
-            └── 07_run_gold.py                   Ejecución manual de los .sql gold (supersedido)
+            ├── 07_run_gold.py                   Ejecución manual de los .sql gold (supersedido)
+            ├── eda/                             EDA vigente (1 notebook por tema)
+            │   ├── 01_calidad                  Desfase de fecha, días parciales, huecos
+            │   ├── 02_promos                   Cambio de registro del POS, alcance de promos
+            │   ├── 03_promos_react             Reacción de tiendas y canales a promos
+            │   ├── 04_perfiles                 Clusters de tiendas y elasticidad
+            │   ├── 05_lift                      Lift de tráfico vs gasto por periodo
+            │   ├── 06_canibalizacion           Canibalización en salón (tijeras, dosis-respuesta)
+            │   ├── 07_asignacion               Eficiencia del $ de descuento (canal, dow, tienda)
+            │   └── 08_estacionalidad           Índice mensual, like-for-like, día de semana
+            └── legacy/                          Versiones viejas (descartadas, solo referencia)
 ```
 
 El proyecto tiene **dos implementaciones** de bronze y silver con la misma lógica:
@@ -118,14 +135,22 @@ Ejecutar en orden, como tareas de un Job o en un notebook:
 
 CSV diarios exportados del POS de Taco Bueno, de 2025 a 2026: 597 archivos con tres versiones de encabezado (19, 21 y 22 columnas). Cada fila es una línea de menú de un ticket. Un ticket se identifica por la llave `store_id | fecha | check_number`.
 
+## Flujo de extremo a extremo
+
+1. **CSV → Pipeline**: los 597 CSV diarios del POS llegan a `/Volumes/tacobueno/tickets/ventas_csv`; el job `ETL Taco Bueno - File Arrival` (gatillo `file_arrival`) dispara el pipeline SDP "ETL Taco Bueno" (bronze Auto Loader → silver tipado con banderas → gold: `mv_tickets_base`, `mv_tienda_dia`, `mv_tienda_dia_canal`, `mv_tienda_variables`, `mv_promo_resumen_mes`, `mv_panel_franja`).
+2. **Validaciones**: `08_validaciones.py` (V1–V5) corre tras el update, escribe el resultado en `gold.dq_historial` y soporta `--forzar_falla`.
+3. **Modelo**: notebook de modelo registra en MLflow y produce `ml.retorno_segmento` (retorno por $1 con IC y semáforo por canal × franja × perfil; tratamiento = terciles de intensidad de descuento dentro de tienda, placebo con tratamiento adelantado, LinearDML o regresión con efectos fijos).
+4. **Optimizador**: `scipy linprog` con el mismo presupuesto, ±50 % por segmento, maximizando el límite inferior del retorno → `ml.plan_asignacion` y `ml.escenarios` (−30 % a +30 %).
+5. **Dashboard**: "Taco Bueno Promo KPIs" (USD) muestra el monitoreo, el semáforo del modelo, el plan y un simulador de escenarios; se refresca al final del job.
+
 ## Resultados principales del EDA
 
-El notebook `explorations/000_promos.ipynb` sustenta las reglas de la capa gold. Sus hallazgos clave son:
+Los hallazgos completos, con cifras y notebooks de origen, están en [docs/hallazgos.md](docs/hallazgos.md). Resumen:
 
-- La llave del ticket es confiable: el número de tickets distintos coincide entre bronze y la tabla limpia, y no hay nulos en la llave.
-- El POS cambió entre noviembre de 2025 y enero de 2026: `check_number` pasa de 6 a 14 caracteres, desaparecen las líneas `Discount` y `void`, `item_discount` queda en 0 y la definición de `total` cambia (ecuación E1 en 2025, E3 en 2026).
-- `total_discount > 0` es la única medida de promoción comparable en toda la serie. Desde diciembre de 2025 aparece un segundo mecanismo, las líneas `price_adjustment` ("Item Promo", con sufijos Coupon, OrderReduction y Bogo).
-- Alrededor del 90 % de los tickets no usa ningún mecanismo de promoción.
+- La fecha de archivo va un día adelantada respecto a la fecha de negocio (597/597); el día parcial es 2025-11-26 — aplicar shift `fecha + 1` antes de usar día de la semana.
+- El POS cambió entre nov 2025 y feb 2026 (`item_discount` → 0, sin líneas `Discount`); `total_discount > 0` es la única señal comparable; ~90 % de los tickets no usa promoción.
+- P3: drive_thru rinde $58.5 de venta por $ de descuento; salón solo $15.5 con la mayor profundidad (canibalización: ticket salón $15.09 → $13.15 mientras el de la cadena sube); el lunes concentra $459K de descuento con la peor eficiencia ($24.6/$).
+- La estacionalidad es suave (índice 90–106 por tienda-día) y el efecto de revenue en P3 es casi todo estacional (−83 % con FE de semana) — el modelo causal es necesario antes de reasignar.
 
 ## Autores
 
