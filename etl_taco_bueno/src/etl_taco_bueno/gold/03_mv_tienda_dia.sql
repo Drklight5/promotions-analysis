@@ -10,11 +10,15 @@
 --   excluidos entran a las métricas; los excluidos se cuentan aparte.
 -- periodo_prov: P1_lanzamiento (< 2025-04-01), P1_estable (2025-04-01 a
 --   2025-10-31), P2 (2025-11-01 a 2026-01-31), P3 (>= 2026-02-01).
--- franja: sin_hora (hora=0), desayuno (5-10), almuerzo (11-13),
+-- franja: sin_hora (hora IS NULL), desayuno (5-10), almuerzo (11-13),
 --   tarde (14-16), cena (17-20), noche (resto).
 -- formato_nuevo: len_check_number >= 14.
 -- ════════════════════════════════════════════════════════════════
 CREATE OR REFRESH MATERIALIZED VIEW tacobueno.gold.mv_tienda_dia
+(
+    CONSTRAINT pct_promo_rango EXPECT (pct_promo IS NULL OR pct_promo BETWEEN 0 AND 1)
+)
+CLUSTER BY (store_id, fecha)
 COMMENT 'Gold: 1 fila por tienda y día. Métricas de tickets, promoción, canales y franjas con regla de exclusión validada.'
 AS
 WITH base0 AS (
@@ -28,7 +32,7 @@ WITH base0 AS (
             WHEN fecha >= DATE '2026-02-01'                               THEN 'P3'
         END AS periodo_prov,
         CASE
-            WHEN hora = 0                 THEN 'sin_hora'
+            WHEN hora IS NULL             THEN 'sin_hora'   -- la hora 0 cae a 'noche'
             WHEN hora BETWEEN 5 AND 10    THEN 'desayuno'
             WHEN hora BETWEEN 11 AND 13   THEN 'almuerzo'
             WHEN hora BETWEEN 14 AND 16   THEN 'tarde'

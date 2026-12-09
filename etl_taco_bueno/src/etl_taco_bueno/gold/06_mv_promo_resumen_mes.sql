@@ -9,6 +9,9 @@
 -- exclusión que mv_tienda_dia.
 -- ════════════════════════════════════════════════════════════════
 CREATE OR REFRESH MATERIALIZED VIEW tacobueno.gold.mv_promo_resumen_mes
+(
+    CONSTRAINT pct_promo_rango EXPECT (pct_promo BETWEEN 0 AND 100)
+)
 COMMENT 'Gold: resumen mensual de promociones (tickets, % promo, montos y descuento por ticket promo). Regla de exclusión validada.'
 AS
 WITH base AS (

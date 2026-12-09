@@ -14,6 +14,9 @@
 -- cv_ventas: CV de la venta_neta diaria sobre residuos por media de su dow.
 -- ════════════════════════════════════════════════════════════════
 CREATE OR REFRESH MATERIALIZED VIEW tacobueno.gold.mv_tienda_variables
+(
+    CONSTRAINT pct_promo_rango EXPECT (pct_promo BETWEEN 0 AND 1)
+)
 COMMENT 'Gold: tablón de variables por tienda y periodo (P1_estable, P3), solo días completos. Universo: >= 90 días y >= 300 tickets promo.'
 AS
 WITH filtro AS (

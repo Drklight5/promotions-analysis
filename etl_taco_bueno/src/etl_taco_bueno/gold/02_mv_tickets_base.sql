@@ -17,6 +17,13 @@
 --   * periodo: P1 (< 2025-11-01), P2 (2025-11-01 a 2026-01-31), P3 (>= 2026-02-01).
 -- ════════════════════════════════════════════════════════════════
 CREATE OR REFRESH MATERIALIZED VIEW tacobueno.gold.mv_tickets_base
+(
+    CONSTRAINT llave_completa EXPECT (ticket_id IS NOT NULL AND fecha IS NOT NULL) ON VIOLATION FAIL UPDATE,
+    CONSTRAINT ticket_consistente EXPECT (flag_inconsistente = 0),
+    CONSTRAINT cumple_ecuacion EXPECT (NOT sin_ecuacion),
+    CONSTRAINT canal_conocido EXPECT (canal_grupo <> 'otro')
+)
+CLUSTER BY (store_id, fecha)
 COMMENT 'Gold: 1 fila por ticket. Agregado de líneas de menú con banderas de calidad y promoción. Fuente: tickets_silver.'
 AS
 WITH ticket_agg AS (

@@ -8,7 +8,6 @@ flags, and temporal enrichment.
 
 from pyspark import pipelines as dp
 from pyspark.sql import functions as F
-from pyspark.sql.types import DecimalType
 
 # ── Column groups (from 00_config) ──
 COLS_NUMERICAS = ["total", "total_discount", "tax", "quantity", "menu_price", "item_discount"]
@@ -22,7 +21,8 @@ _NULL_VALUES = [v.lower() for v in VALORES_NULOS]
 FMT_FECHA = "M/d/yyyy"
 
 # Partial days detected during EDA
-PARTIAL_DAYS = ["2025-11-26", "2026-01-25"]
+PARTIAL_DAYS = ["2025-11-27", "2026-01-26"]   # en fecha corregida (= fecha_pos + 1)
+FERIADOS = ["2025-11-27", "2026-07-04"]        # Thanksgiving 2025 y 4 de julio 2026
 
 # Low coverage threshold
 UMBRAL_MESES_MIN = 6
@@ -53,7 +53,6 @@ def tickets_silver():
 
     # Metadata columns kept without casting
     META_COLS = {"_corrupt", "archivo_origen", "fecha_archivo", "ingesta_ts"}
-    _HAS_TRY_CAST = hasattr(F, "try_cast")
 
     # ── 1. CAST TYPES ──
     select_exprs = []
@@ -63,18 +62,19 @@ def tickets_silver():
             select_exprs.append(F.col(name))
             continue
         if name == "fecha":
-            select_exprs.append(F.to_date(clean_nulls(name), FMT_FECHA).alias(name))
+            select_exprs.append(F.to_date(clean_nulls(name), FMT_FECHA).alias("fecha_pos"))
         elif name in COLS_FECHA_HORA and name != "fecha":
             select_exprs.append(clean_nulls(name).alias(name))
         elif name in COLS_NUMERICAS:
-            if _HAS_TRY_CAST:
-                select_exprs.append(F.try_cast(clean_nulls(name), DecimalType(20, 6)).alias(name))
-            else:
-                select_exprs.append(clean_nulls(name).cast(DecimalType(20, 6)).alias(name))
+            select_exprs.append(F.expr(f"try_cast({name} AS DECIMAL(20,6))").alias(name))
         else:
             select_exprs.append(clean_nulls(name).alias(name))
 
     df = df_bronze.select(*select_exprs)
+
+    # La fecha del POS viene un día atrás: la real es fecha_pos + 1 (= fecha_archivo).
+    # Se conserva la original como fecha_pos y todo lo demás se alimenta de fecha.
+    df = df.withColumn("fecha", F.date_add(F.col("fecha_pos"), 1))
 
     # ── 2. DROP NULL/CONSTANT COLUMNS ──
     COLS_DROP = ["time_card", "menu_item_ext_ref", "total_rounding",
@@ -140,6 +140,10 @@ def tickets_silver():
     df = df.withColumn(
         "is_partial_day",
         F.col("fecha").cast("string").isin(PARTIAL_DAYS),
+    )
+    df = df.withColumn(
+        "es_feriado",
+        F.col("fecha").cast("string").isin(FERIADOS),
     )
 
     # Low-coverage stores: < UMBRAL_MESES_MIN months of data

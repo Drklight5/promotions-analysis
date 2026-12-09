@@ -25,7 +25,7 @@ COMMENT 'Evaluación silver: menús nulos en bronze vs filas renombradas (MODIFI
 AS
 WITH bronze AS (
     SELECT
-        COALESCE(date_format(to_date(fecha, 'M/d/yyyy'), 'yyyy-MM'), 'sin_fecha') AS anio_mes,
+        COALESCE(date_format(date_add(to_date(fecha, 'M/d/yyyy'), 1), 'yyyy-MM'), 'sin_fecha') AS anio_mes,
         COUNT(*) AS menu_nulo_bronze
     FROM tacobueno.tickets.tickets_bronze
     WHERE menu_item IS NULL

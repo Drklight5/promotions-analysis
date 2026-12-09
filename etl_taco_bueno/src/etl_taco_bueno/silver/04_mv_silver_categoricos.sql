@@ -23,7 +23,7 @@ COMMENT 'Evaluación silver: nulos de report_group/tender_type en bronze vs etiq
 AS
 WITH bronze AS (
     SELECT
-        COALESCE(date_format(to_date(fecha, 'M/d/yyyy'), 'yyyy-MM'), 'sin_fecha') AS anio_mes,
+        COALESCE(date_format(date_add(to_date(fecha, 'M/d/yyyy'), 1), 'yyyy-MM'), 'sin_fecha') AS anio_mes,
         COUNT(*) AS filas_bronze,
         SUM(CASE WHEN report_group IS NULL
                   OR LOWER(TRIM(report_group)) IN ('', 'null', 'n/a', 'na', '-')

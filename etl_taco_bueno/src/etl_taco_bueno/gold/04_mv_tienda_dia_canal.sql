@@ -8,6 +8,10 @@
 -- excluidos entran a las métricas.
 -- ════════════════════════════════════════════════════════════════
 CREATE OR REFRESH MATERIALIZED VIEW tacobueno.gold.mv_tienda_dia_canal
+(
+    CONSTRAINT canal_conocido EXPECT (canal_grupo <> 'otro')
+)
+CLUSTER BY (store_id, fecha)
 COMMENT 'Gold: 1 fila por tienda, día y canal_grupo. Métricas de tickets y promoción por canal con regla de exclusión validada.'
 AS
 WITH base0 AS (
